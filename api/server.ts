@@ -1,9 +1,11 @@
-import express, { Request, Response } from 'express';
+import express from 'express';
+const { Request, Response } = express;
 import cors from 'cors';
 import dotenv from 'dotenv';
 import OpenAI from 'openai';
 
-dotenv.config();
+// Ensure dotenv is configured correctly
+dotenv.config({ path: './src/.env' });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
