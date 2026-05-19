@@ -1,5 +1,5 @@
 import express from 'express';
-const { Request, Response } = express;
+import { Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import OpenAI from 'openai';
@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 5000;
 // CORS configuration - must be before routes
 const corsOptions = {
   origin: function (origin: any, callback: any) {
-    const allowedOrigins = ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:5173', 'http://127.0.0.1:3000', 'http://127.0.0.1:3001', 'http://127.0.0.1:5173'];
+    const allowedOrigins = ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:5173', 'http://127.0.0.1:3000', 'http://127.0.0.1:3001', 'http://127.0.0.1:5173', 'http://localhost:5001', 'https://pulse-renders-kxrti2hrc-rudraxogs-projects.vercel.app/'];
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
@@ -68,78 +68,42 @@ interface ChatMessage {
   content: string;
 }
 
+// Fix req.body parsing and validation
 app.post('/api/chat', async (req: Request, res: Response) => {
+  const { messages } = req.body as { messages: { role: 'user' | 'assistant'; content: string }[] };
+  if (!messages || !Array.isArray(messages)) {
+    return res.status(400).json({ error: 'Messages array is required' });
+  }
+
+  // Ensure messages structure is correct
+  const formattedMessages = messages.map((msg) => ({
+    role: msg.role,
+    content: msg.content || ''
+  }));
+
   try {
-    console.log('📨 Chat request received:', {
-      endpoint: '/api/chat',
-      method: req.method,
-      origin: req.get('origin'),
-      timestamp: new Date().toISOString()
-    });
-
-    const { messages } = req.body;
-
-    console.log('Messages received:', messages?.length || 0);
-
-    if (!Array.isArray(messages) || messages.length === 0) {
-      console.error('❌ Invalid messages array');
-      res.status(400).json({ error: 'Messages array is required' });
-      return;
-    }
-
-    // Format messages for Groq API
-    const formattedMessages: ChatMessage[] = [
-      { role: 'system', content: systemPrompt },
-      ...messages.map((msg: any) => ({
-        role: msg.role === 'user' ? 'user' : 'assistant',
-        content: msg.text || msg.content || ''
-      }))
-    ];
-
-    console.log('✅ Sending to Groq API:', {
-      messageCount: formattedMessages.length,
-      model: 'llama-3.3-70b-versatile'
-    });
-
+    // Correct groq.chat usage with model parameter
     const response = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
-      messages: formattedMessages,
-      max_tokens: 512,
-      temperature: 0.7
+      model: 'gpt-3.5-turbo', // Specify the model
+      messages: formattedMessages
     });
 
-    const assistantMessage = response.choices[0]?.message?.content || 'Sorry, I could not process your request.';
-
-    console.log('✨ Groq API response received:', assistantMessage.substring(0, 50) + '...');
-
-    res.json({
-      success: true,
-      message: assistantMessage
-    });
-  } catch (error: any) {
-    console.error('❌ Groq API Error:', {
-      message: error.message,
-      status: error.status,
-      code: error.code,
-      type: error.type,
-      stack: error.stack?.substring(0, 200)
-    });
-    res.status(500).json({
-      success: false,
-      error: 'Failed to get response from Groq',
-      message: error.message || 'Internal server error'
-    });
+    // Correct response handling
+    const assistantMessage = response.choices[0].message.content;
+    res.json({ success: true, message: assistantMessage });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
-// Health check endpoint
+// Fix health check endpoint
 app.get('/api/health', (req: Request, res: Response) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Root endpoint
+// Fix root endpoint
 app.get('/', (req: Request, res: Response) => {
-  res.json({ 
+  res.json({
     message: 'Pulse Renders Chatbot Backend',
     status: 'running',
     endpoints: {

@@ -11,6 +11,6 @@
     }
   },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://your-vercel-deployment-url/api/:path*" }
+    { "source": "/api/:path*", "destination": "https://your-vercel-backend-url/api/:path*" }
   ]
 }

@@ -9,7 +9,7 @@ export default defineConfig(({mode}) => {
     plugins: [react(), tailwindcss()],
     define: {
       'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-      'process.env.VITE_API_BASE_URL': JSON.stringify('http://localhost:5001'),
+      'process.env.VITE_API_BASE_URL': JSON.stringify(env.MODE === 'production' ? 'https://your-vercel-backend-url' : 'http://localhost:5001'),
     },
     resolve: {
       alias: {
