@@ -16,7 +16,12 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { messages, message } = req.body as { messages?: ChatMessage[]; message?: string };
+    if (!process.env.GROQ_API_KEY) {
+      console.error('GROQ_API_KEY is not configured');
+      return res.status(503).json({ error: 'Chat service is not configured on the server' });
+    }
+
+    const { messages, message } = (req.body ?? {}) as { messages?: ChatMessage[]; message?: string };
     const conversation = Array.isArray(messages)
       ? messages.filter((item) => (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string')
       : typeof message === 'string' ? [{ role: 'user' as const, content: message }] : [];
@@ -45,10 +50,10 @@ export default async function handler(req: any, res: any) {
       reply: response.choices[0]?.message?.content || '',
       timestamp: new Date().toISOString()
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('API Error:', error);
-    return res.status(500).json(
-      { error: 'Failed to process chat request' }
-    );
+    return res.status(500).json({
+      error: error?.message || 'Failed to process chat request',
+    });
   }
 }

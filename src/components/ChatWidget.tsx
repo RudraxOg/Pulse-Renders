@@ -46,13 +46,13 @@ export default function ChatWidget() {
         }),
       });
 
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Chat request failed');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `Chat request failed (${response.status})`);
 
       setMessages(prev => [...prev, { role: 'model', text: data.reply || "I'm sorry, I couldn't process that." }]);
     } catch (error) {
       console.error("Chat error:", error);
-      setMessages(prev => [...prev, { role: 'model', text: "Sorry, I'm having trouble connecting right now. Please try again later." }]);
+      setMessages(prev => [...prev, { role: 'model', text: error instanceof Error ? error.message : "Sorry, I'm having trouble connecting right now. Please try again later." }]);
     } finally {
       setIsLoading(false);
     }
