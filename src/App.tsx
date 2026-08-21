@@ -1,6 +1,6 @@
 import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from 'framer-motion';
 import { ArrowRight, MessageSquare, X, Star, ArrowUpRight, Video, Box, Rotate3D, Menu } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type MouseEvent, type ReactNode } from 'react';
 import RotatingText from './components/RotatingText';
 import ContactSection from './components/ContactSection';
 import ChatWidget from './components/ChatWidget';
@@ -16,7 +16,7 @@ const TiltImage = ({ children, className = '', ...props }: any) => {
   const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], [15, -15]);
   const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], [-15, 15]);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const width = rect.width;
     const height = rect.height;
@@ -53,7 +53,7 @@ const TiltImage = ({ children, className = '', ...props }: any) => {
   );
 };
 
-const GlassCard = ({ children, className = '' }: { children: React.ReactNode, className?: string }) => {
+const GlassCard = ({ children, className = '' }: { children: ReactNode, className?: string }) => {
   return (
     <motion.div 
       whileHover={{ y: -12 }}

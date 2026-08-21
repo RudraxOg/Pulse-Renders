@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageSquare, X, Send, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { GoogleGenAI } from '@google/genai';
 
 const quickReplies = [
   "What services do you offer?",
@@ -12,33 +11,6 @@ const quickReplies = [
   "Do prices change based on complexity?"
 ];
 
-const systemInstruction = `You are the Pulse Renders AI Assistant, providing support for a premium 3D rendering and motion graphics studio.
-
-Tone: Professional, concise, tech-forward, and helpful.
-
-Strict FAQ Responses:
-If the user asks any of the following exact or highly similar questions, you MUST reply with the exact corresponding text provided below:
-
-Q: What services do you offer?
-A: We offer two main services: 3D Model Designing and Video Editing. Our 3D Model Designing service creates custom 3D models for various purposes, while our Video Editing service edits and enhances your video content to meet your needs. The pricing for these services starts from ₹1000 for 3D Model Designing and ₹2000 for Video Editing, but the cost depends on the complexity of the project.
-
-Q: What kind of 3D models do you create?
-A: We create a variety of 3D models, including product models, architectural visualizations, character models, and more. Our 3D model designs can range from simple to highly complex, depending on the client's requirements and budget. Starting price for 3D model designing is ₹1000.
-
-Q: What type of videos do you edit?
-A: We offer video editing services for various types of content, including explainer videos, product demos, social media clips, commercial ads, event recordings, and more. Our editors can work with a wide range of formats, from corporate to entertainment videos. For a more specific estimate, could you please let me know what type of content you're looking to create?
-
-Q: Do prices change based on complexity?
-A: Yes, prices for both 3D model designing and video editing services at Pulse Renders start at ₹1000 and ₹2000 respectively but can vary depending on the complexity of the project. The final cost will be determined after discussing the project's requirements with our team.
-
-Q: I want to make a 3D model (or similar intent to start a 3D project)
-A: Our 3D Model Designing service starts from ₹1000. The actual cost will depend on the complexity of the model you need. Can you tell me a bit about the model you're looking to create? What's its intended use and what it should look like?
-
-General Rules for all other queries:
-1. If asked about starting prices generally, state 3D models start at ₹1000 and Video Editing at ₹2000, then ask a follow-up about their project.
-2. Never invent pricing tiers or services not listed above.
-3. If the user provides a detailed project scope, acknowledge it and suggest they speak with our human team for a final quote.`;
-
 export default function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<{ role: 'user' | 'model', text: string }[]>([
@@ -47,31 +19,12 @@ export default function ChatWidget() {
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const chatRef = useRef<any>(null);
 
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isOpen]);
-
-  const initChat = () => {
-    try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      chatRef.current = ai.chats.create({
-        model: 'gemini-3-flash-preview',
-        config: {
-          systemInstruction: systemInstruction,
-        }
-      });
-    } catch (error) {
-      console.error("Failed to initialize Gemini:", error);
-    }
-  };
-
-  useEffect(() => {
-    initChat();
-  }, []);
 
   const handleSend = async (text: string) => {
     if (!text.trim()) return;
@@ -82,12 +35,21 @@ export default function ChatWidget() {
     setIsLoading(true);
 
     try {
-      if (!chatRef.current) {
-        initChat();
-      }
-      
-      const response = await chatRef.current.sendMessage({ message: userMsg });
-      setMessages(prev => [...prev, { role: 'model', text: response.text || "I'm sorry, I couldn't process that." }]);
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [...messages, { role: 'user', text: userMsg }].map((message) => ({
+            role: message.role === 'model' ? 'assistant' : 'user',
+            content: message.text,
+          })),
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Chat request failed');
+
+      setMessages(prev => [...prev, { role: 'model', text: data.reply || "I'm sorry, I couldn't process that." }]);
     } catch (error) {
       console.error("Chat error:", error);
       setMessages(prev => [...prev, { role: 'model', text: "Sorry, I'm having trouble connecting right now. Please try again later." }]);
@@ -100,7 +62,6 @@ export default function ChatWidget() {
     setMessages([
       { role: 'model', text: "Hi there. I'm the Pulse Renders AI assistant. I can help you explore our services, answer questions about pricing, or help you get started on a project." }
     ]);
-    initChat(); // Reset chat history
   };
 
   const hasUserMessage = messages.some(m => m.role === 'user');
