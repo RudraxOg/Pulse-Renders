@@ -38,7 +38,7 @@ export default async function handler(req: any, res: any) {
     
     // Create chat completion
     const response = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
+      model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
       messages: [
         { role: 'system', content: systemPrompt },
         ...conversation,
